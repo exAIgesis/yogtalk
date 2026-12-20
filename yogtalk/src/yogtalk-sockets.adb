@@ -1,4 +1,4 @@
-package body Yogtalk.Sockets  
+package body Yogtalk.Sockets
 is
 	overriding procedure Initialize (Conn : in out Connection) is
 	begin
@@ -70,5 +70,34 @@ is
 		Receive (Conn, Data);
 		-- Modify data somehow, perhaps after TLS neg
 	end Receive_To_Text;
+
+	procedure Receive_Partial
+	  (Conn : Connection;
+	   Data : out Stream_Element_Array;
+	   Last : out Stream_Element_Offset)
+	is
+	begin
+		--  Straight to recv (2), rather than through the stream: the stream's
+		--  Read loops until its buffer is full, which is exactly what a
+		--  streaming reader must not do. Last comes back as Data'First - 1 when
+		--  the peer has closed, and that is not an error.
+		Receive_Socket (Conn.Client, Data, Last);
+	end Receive_Partial;
+
+	function Handle (Conn : Connection'Class) return Stream_Handle is
+		(Client => Conn.Client);
+
+	function Is_Connected (H : Stream_Handle) return Boolean is
+		(H.Client /= No_Socket);
+
+	procedure Receive_Partial
+	  (H : Stream_Handle;
+	   Data : out Stream_Element_Array;
+	   Last : out Stream_Element_Offset)
+	is
+	begin
+		--  Same as the Connection version, through the snapshotted descriptor.
+		Receive_Socket (H.Client, Data, Last);
+	end Receive_Partial;
 
 end Yogtalk.Sockets;

@@ -16,3 +16,6 @@ wolfssl = "^5.9.2"
 
 [[depends-on]]
 gnatprove = "^16.1.0"
+
+[[depends-on]]
+xmlada = "^21.0.0"
