@@ -5,15 +5,19 @@ project Yogtalk is
    for Library_Version use
      Project'Library_Name & ".so." & Yogtalk_Config.Crate_Version;
 
-   for Source_Dirs use ("src/", "config/");
+   for Source_Dirs use ("src/**", "config/");
    for Object_Dir use "obj/" & Yogtalk_Config.Build_Profile;
    for Create_Missing_Dirs use "True";
    for Library_Dir use "lib";
 
    type Library_Type_Type is ("relocatable", "static", "static-pic");
    Library_Type : Library_Type_Type :=
-     external ("YOGTALK_LIBRARY_TYPE", external ("LIBRARY_TYPE", "static"));
+     external ("YOGTALK_LIBRARY_TYPE", external ("LIBRARY_TYPE", "relocatable"));
    for Library_Kind use Library_Type;
+   -- Disable when testing
+   -- for Library_Interface use ("Yogtalk");
+   for Library_Interface use ("Yogtalk", "Yogtalk.Sockets", "Yogtalk.XML", "Yogtalk.XML.Input", "Yogtalk.XML.Input.TCP");
+   for Library_Auto_Init use "true";
 
    package Compiler is
       for Default_Switches ("Ada") use Yogtalk_Config.Ada_Compiler_Switches;

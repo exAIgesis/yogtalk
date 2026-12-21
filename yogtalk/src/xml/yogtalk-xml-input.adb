@@ -1,6 +1,6 @@
 with Unicode.CES.Utf8;	use Unicode.CES.Utf8;
 
-package body Yogtalk.XML with SPARK_Mode => Off is
+package body Yogtalk.XML.Input with SPARK_Mode => Off is
 
    package body SEA_Input_Generic is
 
@@ -122,4 +122,4 @@ package body Yogtalk.XML with SPARK_Mode => Off is
       Yogtalk.Sockets.Receive_Partial (From, Buffer, Last);
    end Read_TCP_Bytes;
 
-end Yogtalk.XML;
+end Yogtalk.XML.Input;

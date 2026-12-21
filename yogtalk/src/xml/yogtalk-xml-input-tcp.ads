@@ -11,9 +11,9 @@ with Yogtalk.Sockets;
 --  Yogtalk.XML.TCP.Open, Yogtalk.XML.TCP.Next_Char, Yogtalk.XML.TCP.Eof,
 --  Yogtalk.XML.TCP.Close.
 
-package Yogtalk.XML.TCP is new Yogtalk.XML.SEA_Input_Generic
+package Yogtalk.XML.Input.TCP is new Yogtalk.XML.Input.SEA_Input_Generic
   (Source       => Yogtalk.Sockets.Stream_Handle,
    Is_Connected => Yogtalk.Sockets.Is_Connected,
-   Read_Bytes   => Yogtalk.XML.Read_TCP_Bytes);
+   Read_Bytes   => Yogtalk.XML.Input.Read_TCP_Bytes);
 --  Is_Connected is overloaded on Connection and Stream_Handle; the formal's
 --  profile (Source => Stream_Handle) selects the handle version.

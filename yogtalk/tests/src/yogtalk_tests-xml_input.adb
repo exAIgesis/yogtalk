@@ -3,8 +3,8 @@ pragma Alire_Test;
 with Ada.Streams;	use Ada.Streams;
 with Unicode;
 with Yogtalk.Sockets;
-with Yogtalk.XML;
-with Yogtalk.XML.TCP;
+with Yogtalk.XML.Input;
+with Yogtalk.XML.Input.TCP;
 
 procedure Yogtalk_Tests.XML_Input is
 
@@ -33,7 +33,7 @@ procedure Yogtalk_Tests.XML_Input is
    Conn : constant Yogtalk.Sockets.Connection :=
      Yogtalk.Sockets.Connect_To_Server ("localhost");
 
-   Input : Yogtalk.XML.TCP.SEA_Input;
+   Input : Yogtalk.XML.Input.TCP.SEA_Input;
 
    C : Unicode.Unicode_Char;
 
@@ -43,18 +43,18 @@ begin
         "Failed to connect! Is the echo server running?";
    end if;
 
-   Yogtalk.XML.TCP.Open (Yogtalk.Sockets.Handle (Conn), Input);
+   Yogtalk.XML.Input.TCP.Open (Yogtalk.Sockets.Handle (Conn), Input);
 
    --  Nothing has been sent yet, so there is nothing to read. That is not end
    --  of input, and the reader must not report it as such.
-   if Yogtalk.XML.TCP.Eof (Input) then
+   if Yogtalk.XML.Input.TCP.Eof (Input) then
       raise Program_Error with "Eof reported before anything was sent";
    end if;
 
    Conn.Send (Stanza);
 
    for J in Test_Stanza'Range loop
-      Yogtalk.XML.TCP.Next_Char (From => Input, C => C);
+      Yogtalk.XML.Input.TCP.Next_Char (From => Input, C => C);
 
       if Unicode.Unicode_Char'Pos (C) /= Character'Pos (Test_Stanza (J)) then
          raise Program_Error with
@@ -65,13 +65,13 @@ begin
 
    --  Every byte has been read, but the peer is still connected, so the stream
    --  is not at end of input.
-   if Yogtalk.XML.TCP.Eof (Input) then
+   if Yogtalk.XML.Input.TCP.Eof (Input) then
       raise Program_Error with
         "Eof reported while the connection is still open";
    end if;
 
    --  Closing the reader must leave the connection alone.
-   Yogtalk.XML.TCP.Close (Input);
+   Yogtalk.XML.Input.TCP.Close (Input);
 
    if not Yogtalk.Sockets.Is_Connected (Conn) then
       raise Program_Error with "Close took down a borrowed connection";

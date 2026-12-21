@@ -3,7 +3,7 @@ with Input_Sources;	use Input_Sources;
 with Unicode;
 with Yogtalk.Sockets;
 
-package Yogtalk.XML with SPARK_Mode => Off is
+package Yogtalk.XML.Input with SPARK_Mode => Off is
 
    --  An XML/Ada Input_Source for the byte stream of an XMPP connection.
    --
@@ -144,5 +144,4 @@ package Yogtalk.XML with SPARK_Mode => Off is
    --  TCP.Close, TCP.Next_Char, TCP.Eof.
 
 
-
-end Yogtalk.XML;
+end Yogtalk.XML.Input;

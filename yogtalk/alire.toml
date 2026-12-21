@@ -8,6 +8,10 @@ licenses = "LicenseRef-AGPL-3.0-Only"
 website = ""
 tags = ["xmpp"]
 
+[gpr-set-externals]
+YOGTALK_LIBRARY_TYPE="relocatable"
+LIBRARY_TYPE="relocatable"
+
 [test]
 runner = "alire"
 
