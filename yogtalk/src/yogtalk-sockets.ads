@@ -29,8 +29,9 @@ is
 	--  idle connection it does not return at all. Use Receive_Partial for
 	--  anything that reads a stream incrementally.
 
-	procedure Receive_To_Text (Conn : Connection; Data : out Stream_Element_Array)
-		with Pre'Class => Is_Connected (Conn);
+    --  STUB
+	--  procedure Receive_To_Text (Conn : Connection; Data : out Stream_Element_Array)
+	--	    with Pre'Class => Is_Connected (Conn);
 	--  Same as Receive, for the bytes that have already been decrypted, i.e.
 	--  everything after STARTTLS. Identical to Receive until the TLS layer is
 	--  wired up, at which point this becomes the entry point the XML stream
@@ -51,14 +52,14 @@ is
 	--  character-at-a-time reader must not block on a stanza that has not
 	--  fully arrived.
 
-    -- CAUTION: DO NOT REUSE HANDLES!
+    -- CAUTION: DO NOT REUSE HANDLES FOR RECONNECTIONS!
+    -- Q: Why not pass Connection directly as an access type to XML handlers?
+    --
+    -- A: While this would be ideal, the Connection object is held in a caller's local scope, while the XML subprograms are held in a library.
+    -- Unfortunately, this leads to the potential for the library to store the handle longer than the calling scope (pointer accessibility rules).
+    -- It may be worth investigating whether anonymous access types would allow us to circumvent these rules; we're using a pass-by-value handle
+    -- like how XMLAda's examples do as a stopgap.
 	type Stream_Handle is tagged private;
-	--  A non-owning snapshot of a connection's stream identity: the socket
-	--  descriptor, and nothing else. Copyable by value, so a reader can hold
-	--  one without an access type -- and without the accessibility rules
-	--  (and the run-time checks) that come with pointing at someone else's
-	--  object. This is how XML/Ada's own Socket_Input stores its source: by
-	--  value, because a Socket_Type is a non-owning value itself.
 
 	function Handle (Conn : Connection'Class) return Stream_Handle;
 	--  Snapshot the stream Conn names. The handle keeps referring to the same

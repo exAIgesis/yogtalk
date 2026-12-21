@@ -13,12 +13,8 @@ package Yogtalk.XML with SPARK_Mode => Off is
    --  whose boundaries carry no meaning, and on an idle connection no bytes at
    --  all may be waiting, so the reader has to block for the next byte instead
    --  of reporting end of input.
-   --
-   --  What separates "bytes from a connection" from "bytes from the TLS session
-   --  that will carry the same stream after STARTTLS" is only where the bytes
-   --  come from, so the reader is generic over that: how bytes are read, and
-   --  how "still connected" is decided. TCP is instantiated below; a TLS reader
-   --  is the same instantiation with a different Read_Bytes.
+
+    -- This package may be extended for use with a TLS reader (STARTTLS / DIRECTTLS).
 
    BUFSIZ : constant := 4096;
    --  How many bytes to ask Read_Bytes for at a time. XMPP stanzas are small,
@@ -29,24 +25,15 @@ package Yogtalk.XML with SPARK_Mode => Off is
 
       type Source is tagged private;
 
+      --  TODO: Can we use a anonymous access instead?
       --  Where the bytes come from: a non-owning, copyable snapshot of the
       --  stream -- today a Yogtalk.Sockets.Stream_Handle holding the socket
       --  descriptor, later the wolfSSL session handle.
-      --
-      --  Deliberately not limited, and deliberately not held by access: the
-      --  reader stores its source BY VALUE, the way XML/Ada's own
-      --  Socket_Input stores a Socket_Type. A stored access to a
-      --  caller-owned object would drag in Ada's accessibility rules, which
-      --  a borrowed reference from a procedure-local object always violates;
-      --  a by-value copy of a non-owning handle has no such problem, and
-      --  copying the handle neither duplicates nor owns the stream.
+      --  The reader stores this handle by value.
 
       with function Is_Connected (From : Source) return Boolean;
-      --  True while the stream can still be read. Open refuses a source that
-      --  is not connected, rather than letting the first read fail obscurely:
-      --  Connect_To_Server reports a failed connect by handing back a
-      --  disconnected Connection, so without this check the caller has no way
-      --  to tell a live stream from a dead one.
+      --  True while the stream can still be read.
+      --  You must check this before using the stream! Connect_To_Server may hand back an unconnected Connection!
 
       with procedure Read_Bytes
         (From   : in out Source;
@@ -65,8 +52,6 @@ package Yogtalk.XML with SPARK_Mode => Off is
 
       type SEA_Input is new Input_Source with private;
       type SEA_Input_Access is access all SEA_Input'Class;
-
-      --  An XML/Ada input source reading stream elements from Source.
 
       Not_Connected : exception;
       --  Raised by Open when the source is not connected.
@@ -100,14 +85,8 @@ package Yogtalk.XML with SPARK_Mode => Off is
         (From : in out SEA_Input;
          C    : out Unicode.Unicode_Char);
       --  Return the next character of the stream, waiting for bytes to arrive
-      --  if nothing is buffered.
-      --
-      --  One byte is returned per call, unchanged. The build is configured for
-      --  8-bit Unicode characters and XMPP streams are UTF-8, so the character
-      --  handed to XML/Ada is the byte the wire carried. Set_Encoding and
-      --  Set_Stream_Encoding are accepted and recorded, but not applied: a
-      --  stream carrying non-ASCII text would need the Unicode.CES encoding
-      --  schemes applied here instead.
+      --  if nothing is buffered. Note that since XMPP and -gnatW8 mean UTF-8
+      --  is exchanged, no unicode conversion is performed.
 
       overriding function Eof (From : SEA_Input) return Boolean;
       --  True once the peer has closed its side and every buffered byte has
@@ -156,7 +135,6 @@ package Yogtalk.XML with SPARK_Mode => Off is
    --  names. This is the plaintext path: once TLS is wired up, the stream is
    --  read from the session by a reader of the same shape going through the
    --  session handle instead.
-
    --  The TCP instantiation itself lives in the child unit Yogtalk.XML.TCP,
    --  not here: a generic instance declared in this spec would be elaborated
    --  with whatever withes this spec, before this package's body -- and so
@@ -164,5 +142,7 @@ package Yogtalk.XML with SPARK_Mode => Off is
    --  at run time. As a child unit it is compiled after the parent body, and
    --  use sites are unchanged: Yogtalk.XML.TCP.SEA_Input, TCP.Open,
    --  TCP.Close, TCP.Next_Char, TCP.Eof.
+
+
 
 end Yogtalk.XML;

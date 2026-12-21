@@ -59,31 +59,32 @@ is
 		Stream_Element_Array'Write(Conn.Channel, Data);
 	end Send;
 
-
+    -- Receive will read until the entire Data array is full. For receiving a full payload.
 	procedure Receive (Conn : Connection; Data : out Stream_Element_Array) is
 	begin
 		Stream_Element_Array'Read(Conn.Channel, Data);
 	end Receive;
 
-	procedure Receive_To_Text (Conn : Connection; Data : out Stream_Element_Array) is
-	begin
-		Receive (Conn, Data);
-		-- Modify data somehow, perhaps after TLS neg
-	end Receive_To_Text;
+    -- STUB
+	--procedure Receive_To_Text (Conn : Connection; Data : out Stream_Element_Array) is
+	--begin
+	--	Receive (Conn, Data);
+	--	-- Modify data somehow, perhaps after TLS neg
+	--end Receive_To_Text;
 
+	-- Receive partial wraps recv(), and will return once any data is available.
+	-- When peer is closed, 'Last = Data'First - 1.
+	-- Use 'Last to see how much was read.
 	procedure Receive_Partial
 	  (Conn : Connection;
 	   Data : out Stream_Element_Array;
 	   Last : out Stream_Element_Offset)
 	is
 	begin
-		--  Straight to recv (2), rather than through the stream: the stream's
-		--  Read loops until its buffer is full, which is exactly what a
-		--  streaming reader must not do. Last comes back as Data'First - 1 when
-		--  the peer has closed, and that is not an error.
 		Receive_Socket (Conn.Client, Data, Last);
 	end Receive_Partial;
 
+    -- See .ads for information regarding Handles.
 	function Handle (Conn : Connection'Class) return Stream_Handle is
 		(Client => Conn.Client);
 
