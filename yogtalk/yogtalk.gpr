@@ -16,7 +16,7 @@ project Yogtalk is
    for Library_Kind use Library_Type;
    -- Disable when testing
    -- for Library_Interface use ("Yogtalk");
-   for Library_Interface use ("Yogtalk", "Yogtalk.Sockets", "Yogtalk.XML", "Yogtalk.XML.Input", "Yogtalk.XML.Input.TCP");
+   for Library_Interface use ("Yogtalk", "Yogtalk.Sockets", "Yogtalk.Sockets.Tls", "Yogtalk.XML", "Yogtalk.XML.Input", "Yogtalk.XML.Input.TCP");
    for Library_Auto_Init use "true";
 
    package Compiler is

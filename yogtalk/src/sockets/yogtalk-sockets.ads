@@ -1,3 +1,6 @@
+-- TODO: eliminate Channel entirely. We'll just work on SEAs only, so there is less confusion.
+-- This doesn't mean Connection can be duplicated, though.
+
 with GNAT.Sockets; use GNAT.Sockets;
 with Ada.Streams; use Ada.Streams;
 private with Ada.Finalization;
@@ -11,16 +14,17 @@ is
 
 	pragma Elaborate_Body;
 	type Connection is tagged limited private;
-	function Is_Connected (Conn : Connection) return Boolean;
+	--function Is_Connected (Conn : Connection) return Boolean;
 
 	-- 3.2.2
 	function Connect_To_Server (Hostname : String; Port : Port_Type := 5222) return Connection;
 
-	procedure Send (Conn : Connection; Data : in Stream_Element_Array)
-		with Pre'Class => Is_Connected (Conn);
+	--procedure Send (Conn : Connection; Data : in Stream_Element_Array) is
+    --    (Stream_Element_Array'Write(Conn.Channel, Data)) with Pre'Class => Is_Connected (Conn);
 
-	procedure Receive (Conn : Connection; Data : out Stream_Element_Array)
-		with Pre'Class => Is_Connected (Conn);
+
+	--procedure Receive (Conn : Connection; Data : out Stream_Element_Array)
+	--	with Pre'Class => Is_Connected (Conn);
 	--  Read plaintext, pre-STARTTLS bytes off the wire.
 	--
 	--  NOTE: this is a whole-buffer read. GNAT's socket stream loops over
@@ -42,7 +46,7 @@ is
 	  (Conn : Connection;
 	   Data : out Stream_Element_Array;
 	   Last : out Stream_Element_Offset)
-		with Pre'Class => Is_Connected (Conn);
+		with Pre'Class => Is_Connected (Handle(Conn));
 	--  Receive whatever has arrived so far, without waiting for Data to fill:
 	--  returns as soon as at least one byte is available. Last is the index of
 	--  the last element filled, or Data'First - 1 when the peer has closed its
@@ -55,10 +59,13 @@ is
     -- CAUTION: DO NOT REUSE HANDLES FOR RECONNECTIONS!
     -- Q: Why not pass Connection directly as an access type to XML handlers?
     --
-    -- A: While this would be ideal, the Connection object is held in a caller's local scope, while the XML subprograms are held in a library.
-    -- Unfortunately, this leads to the potential for the library to store the handle longer than the calling scope (pointer accessibility rules).
-    -- It may be worth investigating whether anonymous access types would allow us to circumvent these rules; we're using a pass-by-value handle
-    -- like how XMLAda's examples do as a stopgap.
+    -- A: While this would be ideal, the Connection object is held in a caller's
+    -- local scope, while the XML subprograms are held in a library.
+    -- Unfortunately, this leads to the potential for the library to store the
+    -- handle longer than the calling scope (pointer accessibility rules).
+    -- It may be worth investigating whether we could circumvent these rules;
+    -- we're using a pass-by-value handle like how XMLAda's examples do as a stopgap.
+
 	type Stream_Handle is tagged private;
 
 	function Handle (Conn : Connection'Class) return Stream_Handle;
@@ -77,10 +84,14 @@ is
 	--  Receive_Partial for a handle: same contract as the Connection
 	--  version, reading through the snapshotted descriptor.
 
+    -- Q: What's the difference between Client and Channel?
+    -- A: Client is an OS socket, while Channel is an Ada stream type.
+
+    function To_C (H : Stream_Handle) return Integer;
 private
 	pragma SPARK_Mode(off);
 	type Connection is new Ada.Finalization.Limited_Controlled with record
-		Channel : Stream_Access := null;
+		--Channel : Stream_Access := null;
 		Client : Socket_Type := No_Socket;
 	end record;
 
@@ -89,11 +100,15 @@ private
 	end record;
 
 	procedure Disconnect (Conn : in out Connection)
-		with Post'Class => not Is_Connected (Conn);
+		with Post'Class => not Is_Connected (Handle(Conn));
 
 	overriding procedure Initialize (Conn : in out Connection);
 	overriding procedure Finalize (Conn : in out Connection);
-	function Is_Connected (Conn : Connection) return Boolean is
-		(Conn.Client /= No_Socket and then Conn.Channel /= null);
+	--function Is_Connected (Conn : Connection) return Boolean is
+	--	(Conn.Client /= No_Socket and then Conn.Channel /= null);
+	function Is_Connected (H : Stream_Handle) return Boolean is
+		(H.Client /= No_Socket);
+	function To_C (H : Stream_Handle) return Integer is
+        (GNAT.Sockets.To_C(H.Client));
 
 end Yogtalk.Sockets;

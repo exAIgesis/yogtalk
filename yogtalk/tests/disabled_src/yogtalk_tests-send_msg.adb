@@ -17,7 +17,7 @@ procedure Yogtalk_Tests.Send_Msg is
         return Result;
     end To_Bytes;
 begin
-	if Is_Connected (Conn) then
+	if Is_Connected (Handle(Conn)) then
 		Conn.Send(To_Bytes(test_str));
 	else
 		raise Program_Error with "Failed to connect! Is the echo server running?";

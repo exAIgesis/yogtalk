@@ -2,7 +2,7 @@ pragma Alire_Test;
 
 with Ada.Streams;	use Ada.Streams;
 with Unicode;
-with Yogtalk.Sockets;
+with Yogtalk.Sockets; use Yogtalk.Sockets;
 with Yogtalk.XML.Input;
 with Yogtalk.XML.Input.TCP;
 
@@ -38,7 +38,7 @@ procedure Yogtalk_Tests.XML_Input is
    C : Unicode.Unicode_Char;
 
 begin
-   if not Yogtalk.Sockets.Is_Connected (Conn) then
+   if not Yogtalk.Sockets.Is_Connected (Handle(Conn)) then
       raise Program_Error with
         "Failed to connect! Is the echo server running?";
    end if;
@@ -73,7 +73,7 @@ begin
    --  Closing the reader must leave the connection alone.
    Yogtalk.XML.Input.TCP.Close (Input);
 
-   if not Yogtalk.Sockets.Is_Connected (Conn) then
+   if not Yogtalk.Sockets.Is_Connected (Handle(Conn)) then
       raise Program_Error with "Close took down a borrowed connection";
    end if;
 

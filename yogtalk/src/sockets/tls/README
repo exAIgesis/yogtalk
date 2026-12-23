@@ -1,0 +1,2 @@
+wolfssl-names, wolfssl-negotiate, wolfsl-ocsp exist as extensions to the Ada WolfSSL bindings (since these features are missing).
+They may be removed when they are merged upstream.
