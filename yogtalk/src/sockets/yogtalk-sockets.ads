@@ -1,6 +1,3 @@
--- TODO: eliminate Channel entirely. We'll just work on SEAs only, so there is less confusion.
--- This doesn't mean Connection can be duplicated, though.
-
 with GNAT.Sockets; use GNAT.Sockets;
 with Ada.Streams; use Ada.Streams;
 private with Ada.Finalization;

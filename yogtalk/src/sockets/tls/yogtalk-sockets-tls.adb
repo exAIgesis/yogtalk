@@ -1,14 +1,19 @@
 with WolfSSL; use WolfSSL; pragma Elaborate_All (WolfSSL);
 with WolfSSL.Names;
 with WolfSSL.Negotiate;
---with WolfSSL.Ocsp;
+with WolfSSL.Ocsp;
 
 package body Yogtalk.Sockets.Tls with SPARK_Mode => On is
-    procedure TLS_Handshake ( conn : in Connection; error : out TLS_Failures; caPath : in String; Hostname : in String; details : out WolfSSL.Error_Message) is
+    procedure TLS_Handshake (
+    conn : in Connection;
+    error : out TLS_Failures;
+    caPath : in String;
+    Hostname : in String;
+    details : out WolfSSL.Error_Message
+    )
+    is
         Result : WolfSSL.Subprogram_Result;
-        Ctx : WolfSSL.Context_Type;
-        Ssl : WolfSSL.WolfSSL_Type;
-        hndl : Yogtalk.Sockets.Stream_Handle := Yogtalk.Sockets.Handle(conn);
+        hndl : constant Yogtalk.Sockets.Stream_Handle := Yogtalk.Sockets.Handle(conn);
 
         --  Best effort: fill details from the failed wolfSSL call. Valid only
         --  once Ssl exists; call before freeing it.
@@ -18,6 +23,8 @@ package body Yogtalk.Sockets.Tls with SPARK_Mode => On is
             Code := WolfSSL.Get_Error (Ssl, Result);
             WolfSSL.Error (Code, details);
         end Capture_Error;
+
+        -- Fill tls_rec, which is only valid if there is no error.
     begin
         details := (Last => 0, Text => "");
 
@@ -48,23 +55,23 @@ package body Yogtalk.Sockets.Tls with SPARK_Mode => On is
             -- Disabled...OCSP seems to be broken. Fix this another time.
             -- Enable OCSP checking so a stapled response can reject a
             -- revoked certificate (no-op unless the peer staples one).
-            --Result := WolfSSL.Ocsp.Enable_OCSP (Context => Ctx);
-            --if Result /= WolfSSL.Success then
-            --    WolfSSL.Free (Context => Ctx);
-            --    error := OCSP_Enable_Fail;
-            --    return;
-            --end if;
+            Result := WolfSSL.Ocsp.Enable_OCSP (Context => Ctx);
+            if Result /= WolfSSL.Success then
+                WolfSSL.Free (Context => Ctx);
+                error := OCSP_Enable_Fail;
+                return;
+            end if;
             -- Ask the server to staple an OCSP response: adds the
             -- status_request extension to the ClientHello. Enable_OCSP only
             -- turns the checking machinery on, and servers staple on demand
             -- -- without this request there is no staple to check, and
             -- wolfSSL's fallback live lookup is advisory, not enforced.
-            --Result := WolfSSL.Ocsp.Use_OCSP_Stapling (Context => Ctx);
-            --if Result /= WolfSSL.Success then
-            --    WolfSSL.Free (Context => Ctx);
-            --    error := OCSP_Stapling_Fail;
-            --    return;
-            --end if;
+            Result := WolfSSL.Ocsp.Use_OCSP_Stapling (Context => Ctx);
+            if Result /= WolfSSL.Success then
+                WolfSSL.Free (Context => Ctx);
+                error := OCSP_Stapling_Fail;
+                return;
+            end if;
 
             -- set mode
             WolfSSL.Set_Verify (Context => Ctx, Mode => WolfSSL.Verify_Peer);
@@ -131,5 +138,15 @@ package body Yogtalk.Sockets.Tls with SPARK_Mode => On is
         error := Success;
 
         -- TODO: SSL R/W. register callback, and freeing.
+
     end TLS_Handshake;
+
 end Yogtalk.Sockets.Tls;
+
+ --       WolfSSL.Free (Ssl);
+ --       WolfSSL.Free (Context => Ctx);
+ --       Result := WolfSSL.Finalize;
+ --       if Result /= WolfSSL.Success then
+ --           error := Finalize_Fail;
+ --           return;
+ --       end if;

@@ -2,6 +2,10 @@ with WolfSSL;
 
 package Yogtalk.Sockets.Tls with SPARK_Mode => On is
 
+    -- Globals for WolfSSL
+    Ctx : WolfSSL.Context_Type;
+    Ssl : WolfSSL.WolfSSL_Type;
+
     type TLS_Failures is (
         Success,
         Initialize_Fail,
@@ -13,8 +17,9 @@ package Yogtalk.Sockets.Tls with SPARK_Mode => On is
         SNI_Set_Fail,
         Domain_Check_Fail,
         Attach_Fail,
-        Handshake_Fail
-        );
+        Handshake_Fail,
+        Finalize_Fail
+    );
 
     -- Return a modified Handle of a Connection type that rewrites TLS-encrypted bytes on the fly.
     -- On failure, return handle unmodified.
@@ -25,7 +30,15 @@ package Yogtalk.Sockets.Tls with SPARK_Mode => On is
     -- that have an SSL object to ask (SNI, domain check, attach, handshake)
     -- it stays empty for the earlier ones, where the literal says enough.
     procedure TLS_Handshake
-    ( conn : in Connection; error : out TLS_Failures; caPath : in String; Hostname : in String;
-      details : out WolfSSL.Error_Message)
-        with Pre => Is_Connected(Handle(conn));
+    ( conn : in Connection;
+    error : out TLS_Failures;
+    caPath : in String;
+    Hostname : in String;
+    details : out WolfSSL.Error_Message
+    )
+    with
+    Pre => Is_Connected(Handle(conn)),
+    Post => not WolfSSL.Is_Valid(Ssl) and then not WolfSSL.Is_Valid(Ctx)
+    ;
+
 end Yogtalk.Sockets.Tls;

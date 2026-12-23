@@ -14,8 +14,6 @@ with Yogtalk.Sockets.Tls; use Yogtalk.Sockets.Tls;
 --  run shows the whole picture; unexpected successes are also collected and
 --  raised together at the end.
 
--- NOTE: OCSP appears to be bugged (unsure of the reason presently, so its test has been disabled).
-
 procedure Yogtalk_Tests.Tls_Handshake_Bad_Certs is
 
    --  Keep in sync with yogtalk_tests-tls_handshake.adb.
@@ -28,7 +26,7 @@ procedure Yogtalk_Tests.Tls_Handshake_Bad_Certs is
                          Wrong_Host,        --  certificate issued for *.google.com
                          Self_Signed,       --  not issued by any CA in the bundle
                          Untrusted_Root,    --  chain roots at an unknown CA
-                         --Revoked,           --  certificate revoked by its CA
+                         Revoked,           --  certificate revoked by its CA
                          Dh480,             --  tiny DHE parameters
                          Rc4);              --  RC4 cipher only
 
@@ -38,7 +36,7 @@ procedure Yogtalk_Tests.Tls_Handshake_Bad_Certs is
         when Wrong_Host     => "wrong.host",
         when Self_Signed    => "self-signed",
         when Untrusted_Root => "untrusted-root",
-        --when Revoked        => "revoked",
+        when Revoked        => "revoked",
         when Dh480          => "dh480",
         when Rc4            => "rc4");
 
@@ -57,7 +55,14 @@ begin
             raise Program_Error with "Failed to connect to " & Host & "!";
          end if;
 
-         TLS_Handshake (Conn, Err, Ca_Bundle, Host, Details);
+        -- Special case: use
+        -- Host : constant String := "revoked-rsa-dv.ssl.com";
+        -- for revocation test, since OCSP querying is weird and not universal.
+        if E /= Revoked then
+            TLS_Handshake (Conn, Err, Ca_Bundle, Host, Details);
+        else
+            TLS_Handshake (Connect_To_Server("revoked-rsa-dv.ssl.com", 443), Err, Ca_Bundle, "revoked-rsa-dv.ssl.com", Details);
+        end if;
 
          --  Anything /= Success is a pass here: the handshake was rejected.
          if Err = Success then
