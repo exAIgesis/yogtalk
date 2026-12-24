@@ -1,7 +1,7 @@
 pragma Alire_Test;
 
-with Ada.Streams;	use Ada.Streams;
 with Unicode;
+with WolfSSL;
 with Yogtalk.Sockets; use Yogtalk.Sockets;
 with Yogtalk.XML.Input;
 with Yogtalk.XML.Input.TCP;
@@ -14,18 +14,22 @@ procedure Yogtalk_Tests.XML_Input is
    Test_Stanza : constant String :=
      "<stream:stream version='1.0' xmlns='urn:ietf:params:xml:ns:xmpp-streams'/>";
 
-   function To_Bytes (S : String) return Stream_Element_Array is
-      Result : Stream_Element_Array (1 .. S'Length);
+   --  Send takes a WolfSSL.Byte_Array (Interfaces.C.char_array) so the same
+   --  buffer flows through both the plaintext and the TLS paths.
+   function To_Bytes (S : String) return WolfSSL.Byte_Array is
+      Result : WolfSSL.Byte_Array (1 .. S'Length);
    begin
       for J in S'Range loop
-         Result (Stream_Element_Offset (J - S'First + 1)) :=
-           Stream_Element'Val (Character'Pos (S (J)));
+         --  Byte_Array is indexed by size_t, so the Integer loop
+         --  variable must be converted at the indexing site.
+         Result (WolfSSL.Byte_Index (J)) :=
+           WolfSSL.Byte_Type'Val (Character'Pos (S (J)));
       end loop;
 
       return Result;
    end To_Bytes;
 
-   Stanza : constant Stream_Element_Array := To_Bytes (Test_Stanza);
+   Stanza : constant WolfSSL.Byte_Array := To_Bytes (Test_Stanza);
 
    --  The connection stays an ordinary local: the reader stores a copy of a
    --  non-owning handle snapshot (see Yogtalk.Sockets.Stream_Handle), not a

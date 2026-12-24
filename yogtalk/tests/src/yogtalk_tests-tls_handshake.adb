@@ -1,8 +1,6 @@
 pragma Alire_Test;
 
-with WolfSSL;
 with Yogtalk.Sockets; use Yogtalk.Sockets;
-with Yogtalk.Sockets.Tls; use Yogtalk.Sockets.Tls;
 
 procedure Yogtalk_Tests.Tls_Handshake is
 
@@ -14,25 +12,21 @@ procedure Yogtalk_Tests.Tls_Handshake is
 
    Ca_Path : constant String := "/etc/pki/ca-trust/extracted/pem/tls-ca-bundle.pem";
 
-   Conn : constant Yogtalk.Sockets.Connection :=
+   --  Not constant: BeginTLSHandshake upgrades the connection in place
+   --  (registers the read/write callbacks), so it needs a variable.
+   Conn : Yogtalk.Sockets.Connection :=
      Yogtalk.Sockets.Connect_To_Server (Host, Port);
 
-   Err : Yogtalk.Sockets.Tls.TLS_Failures;
-   Details : WolfSSL.Error_Message;
-
 begin
-   if not Yogtalk.Sockets.Is_Connected (Yogtalk.Sockets.Handle(Conn)) then
+   if not Yogtalk.Sockets.Is_Connected (Yogtalk.Sockets.Handle (Conn)) then
       raise Program_Error with
         "Failed to connect! Is " & Host & " reachable on port " &
         Integer'Image (Port) & "?";
    end if;
 
-   Yogtalk.Sockets.Tls.TLS_Handshake (Conn, Err, Ca_Path, Host, Details);
-
-   if Err /= Yogtalk.Sockets.Tls.Success then
-      raise Program_Error with
-        "TLS handshake failed: " &
-        Yogtalk.Sockets.Tls.TLS_Failures'Image (Err) &
-        (if Details.Last > 0 then " (" & Details.Text & ")" else "");
-   end if;
+   --  The new startup: BeginTLSHandshake runs the whole handshake and
+   --  registers the r/w callbacks on the connection. It raises TLS_Fail
+   --  with the failure literal and wolfSSL's error string if anything
+   --  went wrong, so simply reaching the end of the test is the pass.
+   Yogtalk.Sockets.BeginTLSHandshake (Conn, Ca_Path, Host);
 end Yogtalk_Tests.Tls_Handshake;

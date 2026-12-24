@@ -2,13 +2,12 @@ pragma Alire_Test;
 
 with Ada.Strings.Unbounded; use Ada.Strings.Unbounded;
 with Ada.Text_IO;
-with WolfSSL;
+with Ada.Exceptions;
 with Yogtalk.Sockets; use Yogtalk.Sockets;
-with Yogtalk.Sockets.Tls; use Yogtalk.Sockets.Tls;
 
 --  The negative half of the TLS handshake test: every endpoint below serves
---  a certificate that MUST be rejected, so TLS_Handshake must come back with
---  a failure literal (no data is read or written beyond the handshake).
+--  a certificate that MUST be rejected, so BeginTLSHandshake must raise
+--  TLS_Fail (no data is read or written beyond the handshake).
 --
 --  Every endpoint's outcome and wolfSSL's error string are printed, so one
 --  run shows the whole picture; unexpected successes are also collected and
@@ -46,35 +45,38 @@ procedure Yogtalk_Tests.Tls_Handshake_Bad_Certs is
 begin
    for E in Bad_Endpoint loop
       declare
-         Host : constant String := Subdomain (E) & ".badssl.com";
-         Conn : constant Connection := Connect_To_Server (Host, Port);
-         Err : TLS_Failures;
-         Details : WolfSSL.Error_Message;
+         --  The Revoked case uses revoked-rsa-dv.ssl.com instead of
+         --  badssl.com/revoked, since OCSP querying is weird and not
+         --  universal.
+         Host : constant String :=
+           (if E = Revoked then "revoked-rsa-dv.ssl.com"
+            else Subdomain (E) & ".badssl.com");
+
+         Conn : Connection := Connect_To_Server (Host, Port);
+         Rejected : Boolean := False;
       begin
          if not Is_Connected (Handle (Conn)) then
             raise Program_Error with "Failed to connect to " & Host & "!";
          end if;
 
-        -- Special case: use
-        -- Host : constant String := "revoked-rsa-dv.ssl.com";
-        -- for revocation test, since OCSP querying is weird and not universal.
-        if E /= Revoked then
-            TLS_Handshake (Conn, Err, Ca_Bundle, Host, Details);
-        else
-            TLS_Handshake (Connect_To_Server("revoked-rsa-dv.ssl.com", 443), Err, Ca_Bundle, "revoked-rsa-dv.ssl.com", Details);
-        end if;
+         begin
+            BeginTLSHandshake (Conn, Ca_Bundle, Host);
+         exception
+            when X : TLS_Fail =>
+               --  Anything other than success is a pass here: the handshake
+               --  was rejected. BeginTLSHandshake packs the failure literal
+               --  and wolfSSL's error string into the exception message.
+               Rejected := True;
+               Ada.Text_IO.Put_Line
+                 (Host & ": rejected (" & Ada.Exceptions.Exception_Message (X) & ")");
+         end;
 
-         --  Anything /= Success is a pass here: the handshake was rejected.
-         if Err = Success then
+         if not Rejected then
             Unexpected :=
               Unexpected &
               (if Length (Unexpected) = 0 then "" else ", ") & Host;
             Ada.Text_IO.Put_Line
               (Host & ": ACCEPTED -- should have been rejected");
-         else
-            Ada.Text_IO.Put_Line
-              (Host & ": rejected (" & TLS_Failures'Image (Err) &
-               (if Details.Last > 0 then ", " & Details.Text else "") & ")");
          end if;
       end;
    end loop;

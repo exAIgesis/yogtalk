@@ -4,12 +4,15 @@ with WolfSSL.Negotiate;
 with WolfSSL.Ocsp;
 
 package body Yogtalk.Sockets.Tls with SPARK_Mode => On is
+
     procedure TLS_Handshake (
-    conn : in Connection;
+    conn : in out Connection;
     error : out TLS_Failures;
     caPath : in String;
     Hostname : in String;
-    details : out WolfSSL.Error_Message
+    details : out WolfSSL.Error_Message;
+    Ctx : in out WolfSSL.Context_Type;
+    Ssl : in out WolfSSL.WolfSSL_Type
     )
     is
         Result : WolfSSL.Subprogram_Result;
@@ -52,7 +55,6 @@ package body Yogtalk.Sockets.Tls with SPARK_Mode => On is
                 return;
             end if;
 
-            -- Disabled...OCSP seems to be broken. Fix this another time.
             -- Enable OCSP checking so a stapled response can reject a
             -- revoked certificate (no-op unless the peer staples one).
             Result := WolfSSL.Ocsp.Enable_OCSP (Context => Ctx);
@@ -78,6 +80,7 @@ package body Yogtalk.Sockets.Tls with SPARK_Mode => On is
             -- load CA certs from caPath
             Result := WolfSSL.Load_Verify_Locations (Context => Ctx, File => caPath, Path => "");
             if Result /= WolfSSL.Success then
+                WolfSSL.Free (Context => Ctx);
                 error := CA_Load_Fail;
                 return;
             end if;
@@ -134,11 +137,16 @@ package body Yogtalk.Sockets.Tls with SPARK_Mode => On is
             end if;
         end NegotiateCrypto;
 
-        --  Handshake complete; nothing beyond it is exercised yet.
+        --  Handshake complete
         error := Success;
 
-        -- TODO: SSL R/W. register callback, and freeing.
+        -- Register Writer to Connection
+        conn.RegisterWriteCB(WolfSSL.Write'Access);
+        -- Register Reader to Connect
+        conn.RegisterReadCB(WolfSSL.Read'Access);
 
+        -- we're done!
+        return;
     end TLS_Handshake;
 
 end Yogtalk.Sockets.Tls;
